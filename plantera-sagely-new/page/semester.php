@@ -3,10 +3,104 @@
  * page/semester.php — daftar semester & mata kuliah
  */
 require_once __DIR__ . '/../function/app_context.php';
+require_once __DIR__ . '/../function/excel_helper.php';
 
 $palette   = warna_matkul_palette();
 $flashMsg  = '';
 $flashType = 'success';
+
+// Handle Download Template & Export Excel (berfungsi di Mode Demo maupun Mode User)
+if (isset($_GET['export'])) {
+    $exp = $_GET['export'];
+    if ($exp === 'template_matkul') {
+        $headers = ['nama_mata_kuliah', 'sks', 'dosen', 'hari', 'jam_mulai', 'jam_selesai', 'nama_ruangan', 'gedung'];
+        $sample = [
+            ['Pemrograman Web', '3', 'Andi Pratama, M.T', 'Senin', '08:00', '10:30', 'R. 301', 'Gedung FTI'],
+            ['Basis Data', '3', 'Rina Wijaya, M.Kom', 'Rabu', '13:00', '15:30', 'Lab. Komputer 1', 'Gedung FTI'],
+        ];
+        if (($_GET['fmt'] ?? 'xlsx') === 'csv') {
+            excel_output_csv('template_mata_kuliah', $headers, $sample);
+        }
+        excel_output_xlsx('template_mata_kuliah', $headers, $sample, 'Template Matkul');
+    } elseif ($exp === 'excel') {
+        $headers = ['Semester', 'Tahun Ajaran', 'Nama Mata Kuliah', 'SKS', 'Dosen', 'Jadwal'];
+        $rowsExport = [];
+        $semReq = (int) ($_GET['sem'] ?? 0);
+
+        if ($modeDemo) {
+            foreach (data_semesters() as $s) {
+                if ($semReq > 0 && $s['id'] !== $semReq) continue;
+                foreach (data_matkul($s['id']) as $mk) {
+                    $jadParts = [];
+                    foreach (($mk['jadwal'] ?? []) as $j) {
+                        $jadParts[] = $j['hari'] . ' ' . $j['mulai'] . '-' . $j['selesai'] . ' (' . $j['ruang'] . ')';
+                    }
+                    $rowsExport[] = [
+                        $s['nama'],
+                        $s['tahun'],
+                        $mk['nama'],
+                        (string) $mk['sks'],
+                        $mk['dosen'],
+                        $jadParts ? implode('; ', $jadParts) : '-',
+                    ];
+                }
+            }
+        } else {
+            $sql = "SELECT s.semester_ke, s.tahun_ajaran, c.id_course, c.nama_mata_kuliah, c.sks, c.dosen,
+                           cs.hari, cs.jam_mulai, cs.jam_selesai, r.nama_ruangan, r.gedung
+                    FROM courses c
+                    INNER JOIN semesters s ON s.id_semester = c.id_semester
+                    LEFT JOIN courses_schedules cs ON cs.id_course = c.id_course
+                    LEFT JOIN rooms r ON r.id_room = cs.id_room
+                    WHERE s.id_user = ?";
+            if ($semReq > 0) {
+                $sql .= " AND s.id_semester = ?";
+            }
+            $sql .= " ORDER BY s.semester_ke ASC, c.nama_mata_kuliah ASC, cs.jam_mulai ASC";
+
+            $stmtExp = mysqli_prepare($conn, $sql);
+            if ($stmtExp) {
+                if ($semReq > 0) {
+                    mysqli_stmt_bind_param($stmtExp, 'ii', $idUser, $semReq);
+                } else {
+                    mysqli_stmt_bind_param($stmtExp, 'i', $idUser);
+                }
+                mysqli_stmt_execute($stmtExp);
+                $resExp = mysqli_stmt_get_result($stmtExp);
+                $grouped = [];
+                while ($r = mysqli_fetch_assoc($resExp)) {
+                    $cid = (int) $r['id_course'];
+                    if (!isset($grouped[$cid])) {
+                        $grouped[$cid] = [
+                            'sem'   => 'Semester ' . (int) $r['semester_ke'],
+                            'tahun' => $r['tahun_ajaran'],
+                            'nama'  => $r['nama_mata_kuliah'],
+                            'sks'   => (string) $r['sks'],
+                            'dosen' => $r['dosen'] ?: '-',
+                            'jad'   => [],
+                        ];
+                    }
+                    if ($r['hari'] !== null) {
+                        $ruang = trim(($r['nama_ruangan'] ?? '') . (!empty($r['gedung']) ? ' · ' . $r['gedung'] : ''));
+                        $grouped[$cid]['jad'][] = $r['hari'] . ' ' . substr($r['jam_mulai'], 0, 5) . '-' . substr($r['jam_selesai'], 0, 5) . ($ruang ? ' (' . $ruang . ')' : '');
+                    }
+                }
+                mysqli_stmt_close($stmtExp);
+                foreach ($grouped as $g) {
+                    $rowsExport[] = [
+                        $g['sem'],
+                        $g['tahun'],
+                        $g['nama'],
+                        $g['sks'],
+                        $g['dosen'],
+                        $g['jad'] ? implode('; ', $g['jad']) : '-',
+                    ];
+                }
+            }
+        }
+        excel_output_xlsx('data_mata_kuliah', $headers, $rowsExport, 'Mata Kuliah');
+    }
+}
 
 if ($modeDemo) {
     $semesters = data_semesters();
@@ -216,16 +310,236 @@ if ($modeDemo) {
                 header('Location: ' . base_url('page/semester.php?sem=' . $idSemReturn . '&msg=mk_del'));
                 exit;
             }
+        } elseif ($aksi === 'preview_import_matkul') {
+            header('Content-Type: application/json');
+            $idSemTarget = (int) ($_POST['id_semester'] ?? 0);
+
+            $cekSem = mysqli_prepare($conn, "SELECT id_semester FROM semesters WHERE id_semester = ? AND id_user = ? LIMIT 1");
+            $semValid = false;
+            if ($cekSem) {
+                mysqli_stmt_bind_param($cekSem, 'ii', $idSemTarget, $idUser);
+                mysqli_stmt_execute($cekSem);
+                mysqli_stmt_store_result($cekSem);
+                $semValid = mysqli_stmt_num_rows($cekSem) > 0;
+                mysqli_stmt_close($cekSem);
+            }
+
+            if (!$semValid) {
+                echo json_encode(['ok' => false, 'error' => 'Pilih semester yang valid terlebih dahulu.']);
+                exit;
+            }
+
+            $aliases = [
+                'nama_mata_kuliah' => ['nama_mata_kuliah', 'mata_kuliah', 'matkul', 'nama_mk', 'nama'],
+                'sks'              => ['sks', 'jumlah_sks', 'bobot_sks'],
+                'dosen'            => ['dosen', 'nama_dosen', 'pengajar'],
+                'hari'             => ['hari', 'day'],
+                'jam_mulai'        => ['jam_mulai', 'mulai', 'start_time'],
+                'jam_selesai'      => ['jam_selesai', 'selesai', 'end_time'],
+                'nama_ruangan'     => ['nama_ruangan', 'ruangan', 'ruang', 'room'],
+                'gedung'           => ['gedung', 'building'],
+            ];
+
+            $parsed = excel_map_uploaded_table($_FILES['file_import'] ?? [], $aliases);
+            if (!$parsed['ok']) {
+                echo json_encode(['ok' => false, 'error' => $parsed['error']]);
+                exit;
+            }
+
+            $previewRows   = [];
+            $validPayloads = [];
+            $validCount    = 0;
+            $invalidCount  = 0;
+
+            foreach ($parsed['rows'] as $item) {
+                $d    = $item['data'];
+                $errs = [];
+
+                $namaMk = trim($d['nama_mata_kuliah']);
+                $sksRaw = trim($d['sks']);
+                $sks    = ctype_digit($sksRaw) ? (int) $sksRaw : (is_numeric($sksRaw) && (float) $sksRaw == (int) $sksRaw ? (int) $sksRaw : 0);
+                $dosen  = trim($d['dosen']);
+
+                if ($namaMk === '') {
+                    $errs[] = 'Nama mata kuliah wajib diisi';
+                } elseif (mb_strlen($namaMk) > 150) {
+                    $errs[] = 'Nama mata kuliah maks. 150 karakter';
+                }
+                if ($sks < 1 || $sks > 12) {
+                    $errs[] = 'SKS harus angka 1–12';
+                }
+                if (mb_strlen($dosen) > 100) {
+                    $errs[] = 'Nama dosen maks. 100 karakter';
+                }
+
+                $hariRaw     = trim($d['hari']);
+                $mulaiRaw    = trim($d['jam_mulai']);
+                $selesaiRaw  = trim($d['jam_selesai']);
+                $ruangRaw    = trim($d['nama_ruangan']);
+                $gedungRaw   = trim($d['gedung']);
+
+                $hasSched = ($hariRaw !== '' || $mulaiRaw !== '' || $selesaiRaw !== '');
+                $hariNorm = null;
+                $jmNorm   = null;
+                $jsNorm   = null;
+                $jadwalDisplay = '—';
+
+                if ($hasSched) {
+                    $hariNorm = excel_normalize_hari($hariRaw);
+                    $jmNorm   = excel_parse_time($mulaiRaw);
+                    $jsNorm   = excel_parse_time($selesaiRaw);
+                    if (!$hariNorm) {
+                        $errs[] = 'Hari tidak valid (Senin–Minggu)';
+                    }
+                    if (!$jmNorm || !$jsNorm) {
+                        $errs[] = 'Jam mulai/selesai harus format HH:MM';
+                    } elseif ($jsNorm <= $jmNorm) {
+                        $errs[] = 'Jam selesai harus lebih besar dari jam mulai';
+                    }
+                    if (mb_strlen($ruangRaw) > 50 || mb_strlen($gedungRaw) > 50) {
+                        $errs[] = 'Ruangan/gedung maks. 50 karakter';
+                    }
+                    if ($hariNorm && $jmNorm && $jsNorm) {
+                        $jadwalDisplay = $hariNorm . ' ' . substr($jmNorm, 0, 5) . '–' . substr($jsNorm, 0, 5) . ($ruangRaw !== '' ? ' (' . $ruangRaw . ')' : '');
+                    }
+                }
+
+                $isValid = empty($errs);
+                if ($isValid) {
+                    $validCount++;
+                    $validPayloads[] = [
+                        'nama_mata_kuliah' => $namaMk,
+                        'sks'              => $sks,
+                        'dosen'            => $dosen !== '' ? $dosen : null,
+                        'has_sched'        => $hasSched,
+                        'hari'             => $hariNorm,
+                        'jam_mulai'        => $jmNorm,
+                        'jam_selesai'      => $jsNorm,
+                        'nama_ruangan'     => $ruangRaw,
+                        'gedung'           => $gedungRaw,
+                    ];
+                } else {
+                    $invalidCount++;
+                }
+
+                $previewRows[] = [
+                    'row_num' => $item['row_num'],
+                    'valid'   => $isValid,
+                    'errors'  => $errs,
+                    'data'    => [
+                        'nama_mata_kuliah' => $namaMk,
+                        'sks'              => $sksRaw !== '' ? $sksRaw : '0',
+                        'dosen'            => $dosen,
+                        'jadwal'           => $jadwalDisplay,
+                    ],
+                ];
+            }
+
+            $token = bin2hex(random_bytes(16));
+            $_SESSION['import_preview']['matkul'] = [
+                'token'       => $token,
+                'id_user'     => $idUser,
+                'id_semester' => $idSemTarget,
+                'rows'        => $validPayloads,
+            ];
+
+            echo json_encode([
+                'ok'      => true,
+                'token'   => $token,
+                'summary' => [
+                    'total'   => count($previewRows),
+                    'valid'   => $validCount,
+                    'invalid' => $invalidCount,
+                ],
+                'columns' => ['nama_mata_kuliah', 'sks', 'dosen', 'jadwal'],
+                'rows'    => $previewRows,
+            ]);
+            exit;
+        } elseif ($aksi === 'confirm_import_matkul') {
+            $token = $_POST['import_token'] ?? '';
+            $sess  = $_SESSION['import_preview']['matkul'] ?? null;
+
+            if (!$sess || !hash_equals($sess['token'], $token) || (int) $sess['id_user'] !== $idUser || empty($sess['rows'])) {
+                $flashMsg  = 'Sesi preview import tidak valid atau sudah kedaluwarsa.';
+                $flashType = 'warning';
+            } else {
+                $idSemTarget = (int) $sess['id_semester'];
+                $cekSem = mysqli_prepare($conn, "SELECT id_semester FROM semesters WHERE id_semester = ? AND id_user = ? LIMIT 1");
+                $semValid = false;
+                if ($cekSem) {
+                    mysqli_stmt_bind_param($cekSem, 'ii', $idSemTarget, $idUser);
+                    mysqli_stmt_execute($cekSem);
+                    mysqli_stmt_store_result($cekSem);
+                    $semValid = mysqli_stmt_num_rows($cekSem) > 0;
+                    mysqli_stmt_close($cekSem);
+                }
+
+                if (!$semValid) {
+                    $flashMsg  = 'Semester tujuan tidak ditemukan.';
+                    $flashType = 'warning';
+                } else {
+                    mysqli_begin_transaction($conn);
+                    try {
+                        $insMk = mysqli_prepare($conn, "INSERT INTO courses (id_semester, nama_mata_kuliah, sks, dosen) VALUES (?, ?, ?, ?)");
+                        $cekRoom = mysqli_prepare($conn, "SELECT id_room FROM rooms WHERE nama_ruangan = ? AND COALESCE(gedung, '') = ? LIMIT 1");
+                        $insRoom = mysqli_prepare($conn, "INSERT INTO rooms (nama_ruangan, gedung) VALUES (?, ?)");
+                        $insSched = mysqli_prepare($conn, "INSERT INTO courses_schedules (id_course, id_room, hari, jam_mulai, jam_selesai) VALUES (?, ?, ?, ?, ?)");
+
+                        $inserted = 0;
+                        foreach ($sess['rows'] as $row) {
+                            mysqli_stmt_bind_param($insMk, 'isis', $idSemTarget, $row['nama_mata_kuliah'], $row['sks'], $row['dosen']);
+                            mysqli_stmt_execute($insMk);
+                            $cid = mysqli_insert_id($conn);
+                            $inserted++;
+
+                            if (!empty($row['has_sched'])) {
+                                $idRoom = null;
+                                if ($row['nama_ruangan'] !== '') {
+                                    mysqli_stmt_bind_param($cekRoom, 'ss', $row['nama_ruangan'], $row['gedung']);
+                                    mysqli_stmt_execute($cekRoom);
+                                    $resR = mysqli_stmt_get_result($cekRoom);
+                                    $rRow = mysqli_fetch_assoc($resR);
+                                    if ($rRow) {
+                                        $idRoom = (int) $rRow['id_room'];
+                                    } else {
+                                        $gedVal = $row['gedung'] !== '' ? $row['gedung'] : null;
+                                        mysqli_stmt_bind_param($insRoom, 'ss', $row['nama_ruangan'], $gedVal);
+                                        mysqli_stmt_execute($insRoom);
+                                        $idRoom = mysqli_insert_id($conn);
+                                    }
+                                }
+                                mysqli_stmt_bind_param($insSched, 'iisss', $cid, $idRoom, $row['hari'], $row['jam_mulai'], $row['jam_selesai']);
+                                mysqli_stmt_execute($insSched);
+                            }
+                        }
+
+                        if ($insMk) mysqli_stmt_close($insMk);
+                        if ($cekRoom) mysqli_stmt_close($cekRoom);
+                        if ($insRoom) mysqli_stmt_close($insRoom);
+                        if ($insSched) mysqli_stmt_close($insSched);
+
+                        mysqli_commit($conn);
+                        unset($_SESSION['import_preview']['matkul']);
+                        header('Location: ' . base_url('page/semester.php?sem=' . $idSemTarget . '&msg=import_ok&cnt=' . $inserted));
+                        exit;
+                    } catch (Throwable $e) {
+                        mysqli_rollback($conn);
+                        $flashMsg  = 'Terjadi kesalahan saat menyimpan data import.';
+                        $flashType = 'warning';
+                    }
+                }
+            }
         }
     }
 
     if (isset($_GET['msg'])) {
         $msgMap = [
-            'sem_ok'  => 'Semester baru berhasil ditambahkan.',
-            'sem_del' => 'Semester berhasil dihapus.',
-            'mk_ok'   => 'Mata kuliah berhasil ditambahkan.',
-            'mk_edit' => 'Mata kuliah berhasil diperbarui.',
-            'mk_del'  => 'Mata kuliah berhasil dihapus.',
+            'sem_ok'    => 'Semester baru berhasil ditambahkan.',
+            'sem_del'   => 'Semester berhasil dihapus.',
+            'mk_ok'     => 'Mata kuliah berhasil ditambahkan.',
+            'mk_edit'   => 'Mata kuliah berhasil diperbarui.',
+            'mk_del'    => 'Mata kuliah berhasil dihapus.',
+            'import_ok' => ((int) ($_GET['cnt'] ?? 0)) . ' mata kuliah berhasil diimpor dari Excel/CSV.',
         ];
         $flashMsg = $msgMap[$_GET['msg']] ?? '';
     }
@@ -381,7 +695,15 @@ require ROOT_PATH . '/layouts/navbar.php';
             <p class="sub">Pantau perkuliahan, progres materi, dan riwayat nilai setiap semester.</p>
         </div>
         <div class="actions">
+            <a href="?export=excel&sem=<?= (int) $semDipilih ?>" class="btn btn-outline">
+                <i class="fa-solid fa-file-excel"></i> Export Excel
+            </a>
             <?php if (!$modeDemo): ?>
+                <?php if ($infoSem): ?>
+                    <button type="button" class="btn btn-soft" data-modal-open="#modalImportMk">
+                        <i class="fa-solid fa-file-import"></i> Import Excel/CSV
+                    </button>
+                <?php endif; ?>
                 <button type="button" class="btn btn-outline" data-modal-open="#modalTambahSemester">
                     <i class="fa-solid fa-calendar-plus"></i> Tambah Semester
                 </button>
@@ -391,6 +713,9 @@ require ROOT_PATH . '/layouts/navbar.php';
                     </button>
                 <?php endif; ?>
             <?php else: ?>
+                <button type="button" class="btn btn-soft" data-demo="Import massal tersedia pada akun pengguna (login)">
+                    <i class="fa-solid fa-file-import"></i> Import Excel/CSV
+                </button>
                 <button type="button" class="btn btn-primary" data-modal-open="#modalTambahMk">
                     <i class="fa-solid fa-plus"></i> Tambah Mata Kuliah
                 </button>
@@ -759,8 +1084,94 @@ require ROOT_PATH . '/layouts/navbar.php';
 </div>
 <?php endif; ?>
 
+<?php if (!$modeDemo && $infoSem): ?>
+<!-- Modal import mata kuliah Excel/CSV -->
+<div class="modal-backdrop" id="modalImportMk" data-import-modal>
+    <div class="modal-panel modal-lg">
+        <div class="modal-head">
+            <div>
+                <h3>Import Mata Kuliah dari Excel / CSV</h3>
+                <p>Unduh template, unggah berkas, lalu periksa preview sebelum menyimpan ke database</p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="flex between wrap gap-2 mb-3">
+                <div class="flex gap-2 wrap">
+                    <a href="?export=template_matkul&fmt=xlsx" class="btn btn-soft btn-sm">
+                        <i class="fa-solid fa-file-excel"></i> Download Template (.xlsx)
+                    </a>
+                    <a href="?export=template_matkul&fmt=csv" class="btn btn-outline btn-sm">
+                        <i class="fa-solid fa-file-csv"></i> Template (.csv)
+                    </a>
+                </div>
+                <span class="badge badge-cream">Kolom: nama_mata_kuliah*, sks*, dosen, hari, jam_mulai, jam_selesai, nama_ruangan, gedung</span>
+            </div>
+
+            <form data-import-preview-form enctype="multipart/form-data">
+                <input type="hidden" name="aksi" value="preview_import_matkul">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Semester Tujuan <span class="req">*</span></label>
+                        <select name="id_semester" class="form-control" required>
+                            <?php foreach ($semesters as $s): ?>
+                                <option value="<?= (int) $s['id'] ?>" <?= (int) $s['id'] === (int) $semDipilih ? 'selected' : '' ?>>
+                                    <?= e($s['nama']) ?> · <?= e($s['tahun']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">File Excel (.xlsx / .csv) <span class="req">*</span></label>
+                        <input type="file" name="file_import" accept=".xlsx,.csv,.xls" class="form-control" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-soft btn-sm">
+                    <i class="fa-solid fa-magnifying-glass"></i> Unggah &amp; Preview Data
+                </button>
+            </form>
+
+            <div class="mt-3" data-import-error hidden style="background:var(--clay-soft);color:var(--clay);padding:12px 14px;border-radius:12px;font-size:13px;font-weight:600;"></div>
+
+            <div class="mt-3" data-import-preview-box hidden>
+                <div class="flex between wrap gap-2 mb-2">
+                    <strong style="font-size:14px;">Preview Data Import</strong>
+                    <div class="flex gap-1 wrap" data-import-summary></div>
+                </div>
+                <div class="table-wrap" style="max-height:260px;overflow:auto;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Baris</th>
+                                <th>Mata Kuliah</th>
+                                <th>SKS</th>
+                                <th>Dosen</th>
+                                <th>Jadwal</th>
+                                <th>Status Validasi</th>
+                            </tr>
+                        </thead>
+                        <tbody data-import-tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-ghost" data-modal-close>Batal</button>
+            <form method="POST" action="" style="margin:0;">
+                <input type="hidden" name="aksi" value="confirm_import_matkul">
+                <input type="hidden" name="import_token" data-import-token value="">
+                <button type="submit" class="btn btn-primary" data-import-confirm-btn disabled>
+                    <i class="fa-solid fa-check"></i> Konfirmasi Import
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <?php require ROOT_PATH . '/layouts/footer.php'; ?>
 <script src="<?= asset('js/main.js') ?>"></script>
+<script src="<?= asset('js/import_export.js') ?>"></script>
 <script>
 (function () {
     document.querySelectorAll('[data-edit-mk]').forEach(function (btn) {

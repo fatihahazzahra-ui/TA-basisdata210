@@ -3,10 +3,99 @@
  * page/tugas.php — daftar tugas & deadline
  */
 require_once __DIR__ . '/../function/app_context.php';
+require_once __DIR__ . '/../function/excel_helper.php';
 
 $palette   = warna_matkul_palette();
 $flashMsg  = '';
 $flashType = 'success';
+
+// Handle Download Template & Export Excel
+if (isset($_GET['export'])) {
+    $exp = $_GET['export'];
+    if ($exp === 'template_tugas') {
+        $headers = ['nama_mata_kuliah', 'judul', 'deadline', 'status', 'deskripsi'];
+        $sample = [];
+        if (!$modeDemo) {
+            $stTpl = mysqli_prepare(
+                $conn,
+                "SELECT c.nama_mata_kuliah
+                 FROM courses c
+                 INNER JOIN semesters s ON s.id_semester = c.id_semester
+                 WHERE s.id_user = ?
+                 ORDER BY s.semester_ke DESC, c.id_course ASC LIMIT 2"
+            );
+            if ($stTpl) {
+                mysqli_stmt_bind_param($stTpl, 'i', $idUser);
+                mysqli_stmt_execute($stTpl);
+                $rTpl = mysqli_stmt_get_result($stTpl);
+                $i = 1;
+                while ($rowTpl = mysqli_fetch_assoc($rTpl)) {
+                    $sample[] = [
+                        $rowTpl['nama_mata_kuliah'],
+                        'Tugas Mingguan #' . $i,
+                        date('Y-m-d', strtotime('+' . ($i * 3) . ' days')) . ' 23:59',
+                        'belum',
+                        'Kerjakan sesuai modul pertemuan',
+                    ];
+                    $i++;
+                }
+                mysqli_stmt_close($stTpl);
+            }
+        }
+        if (!$sample) {
+            $sample = [
+                ['Pemrograman Web', 'Laporan Praktikum #6', date('Y-m-d', strtotime('+3 days')) . ' 23:59', 'belum', 'Kumpulkan tautan repositori'],
+                ['Basis Data', 'Normalisasi ERD 3NF', date('Y-m-d', strtotime('+5 days')) . ' 20:00', 'dikerjakan', 'Format PDF'],
+            ];
+        }
+        if (($_GET['fmt'] ?? 'xlsx') === 'csv') {
+            excel_output_csv('template_tugas', $headers, $sample);
+        }
+        excel_output_xlsx('template_tugas', $headers, $sample, 'Template Tugas');
+    } elseif ($exp === 'excel') {
+        $headers = ['Mata Kuliah', 'Judul Tugas', 'Deadline', 'Status', 'Deskripsi'];
+        $rowsExport = [];
+
+        if ($modeDemo) {
+            foreach (data_tugas() as $t) {
+                $mk = data_matkul_by_id($t['matkul_id']);
+                $rowsExport[] = [
+                    $mk ? $mk['nama'] : '-',
+                    $t['judul'],
+                    $t['deadline'],
+                    $t['status'],
+                    $t['deskripsi'] ?? '',
+                ];
+            }
+        } else {
+            $stExp = mysqli_prepare(
+                $conn,
+                "SELECT c.nama_mata_kuliah, a.judul, a.deadline, a.status, a.deskripsi
+                 FROM assignments a
+                 INNER JOIN courses c ON c.id_course = a.id_course
+                 INNER JOIN semesters s ON s.id_semester = c.id_semester
+                 WHERE s.id_user = ?
+                 ORDER BY a.deadline ASC"
+            );
+            if ($stExp) {
+                mysqli_stmt_bind_param($stExp, 'i', $idUser);
+                mysqli_stmt_execute($stExp);
+                $resExp = mysqli_stmt_get_result($stExp);
+                while ($r = mysqli_fetch_assoc($resExp)) {
+                    $rowsExport[] = [
+                        $r['nama_mata_kuliah'],
+                        $r['judul'],
+                        substr($r['deadline'], 0, 16),
+                        $r['status'],
+                        $r['deskripsi'] ?? '',
+                    ];
+                }
+                mysqli_stmt_close($stExp);
+            }
+        }
+        excel_output_xlsx('daftar_tugas', $headers, $rowsExport, 'Daftar Tugas');
+    }
+}
 
 if ($modeDemo) {
     $semAktif = data_semester_aktif();
@@ -224,15 +313,198 @@ if ($modeDemo) {
                 header('Location: ' . base_url('page/tugas.php?msg=del'));
                 exit;
             }
+        } elseif ($aksi === 'preview_import_tugas') {
+            header('Content-Type: application/json');
+
+            $courseByName = [];
+            $courseById   = [];
+            $stC = mysqli_prepare(
+                $conn,
+                "SELECT c.id_course, c.nama_mata_kuliah
+                 FROM courses c
+                 INNER JOIN semesters s ON s.id_semester = c.id_semester
+                 WHERE s.id_user = ?
+                 ORDER BY s.semester_ke DESC, c.id_course ASC"
+            );
+            if ($stC) {
+                mysqli_stmt_bind_param($stC, 'i', $idUser);
+                mysqli_stmt_execute($stC);
+                $resC = mysqli_stmt_get_result($stC);
+                while ($rc = mysqli_fetch_assoc($resC)) {
+                    $cid = (int) $rc['id_course'];
+                    $key = mb_strtolower(trim($rc['nama_mata_kuliah']));
+                    if (!isset($courseByName[$key])) {
+                        $courseByName[$key] = ['id' => $cid, 'nama' => $rc['nama_mata_kuliah']];
+                    }
+                    $courseById[$cid] = ['id' => $cid, 'nama' => $rc['nama_mata_kuliah']];
+                }
+                mysqli_stmt_close($stC);
+            }
+
+            if (empty($courseById)) {
+                echo json_encode(['ok' => false, 'error' => 'Belum ada mata kuliah. Tambahkan mata kuliah terlebih dahulu sebelum mengimpor tugas.']);
+                exit;
+            }
+
+            $aliases = [
+                'nama_mata_kuliah' => ['nama_mata_kuliah', 'mata_kuliah', 'matkul', 'nama_mk', 'course'],
+                'judul'            => ['judul', 'judul_tugas', 'nama_tugas', 'tugas', 'title'],
+                'deadline'         => ['deadline', 'tenggat', 'batas_waktu', 'due_date'],
+                'status'           => ['status', 'state'],
+                'deskripsi'        => ['deskripsi', 'catatan', 'keterangan', 'description'],
+            ];
+
+            $parsed = excel_map_uploaded_table($_FILES['file_import'] ?? [], $aliases);
+            if (!$parsed['ok']) {
+                echo json_encode(['ok' => false, 'error' => $parsed['error']]);
+                exit;
+            }
+
+            $previewRows   = [];
+            $validPayloads = [];
+            $validCount    = 0;
+            $invalidCount  = 0;
+
+            foreach ($parsed['rows'] as $item) {
+                $d    = $item['data'];
+                $errs = [];
+
+                $mkRaw = trim($d['nama_mata_kuliah']);
+                $matchedCourse = null;
+                if ($mkRaw !== '') {
+                    $mkKey = mb_strtolower($mkRaw);
+                    if (isset($courseByName[$mkKey])) {
+                        $matchedCourse = $courseByName[$mkKey];
+                    } elseif (preg_match('/^(?:MK-)?(\d+)$/i', $mkRaw, $mId) && isset($courseById[(int) $mId[1]])) {
+                        $matchedCourse = $courseById[(int) $mId[1]];
+                    }
+                }
+                if (!$matchedCourse) {
+                    $errs[] = 'Mata kuliah tidak ditemukan pada akun Anda';
+                }
+
+                $judul = trim($d['judul']);
+                if ($judul === '') {
+                    $errs[] = 'Judul tugas wajib diisi';
+                } elseif (mb_strlen($judul) > 150) {
+                    $errs[] = 'Judul tugas maks. 150 karakter';
+                }
+
+                $deadlineNorm = excel_parse_datetime($d['deadline']);
+                if (!$deadlineNorm) {
+                    $errs[] = 'Format deadline tidak valid (gunakan YYYY-MM-DD HH:MM)';
+                }
+
+                $statusRaw  = strtolower(trim($d['status']));
+                $statusNorm = $statusRaw === '' ? 'belum' : $statusRaw;
+                if (!in_array($statusNorm, ['belum', 'dikerjakan', 'selesai'], true)) {
+                    $errs[] = 'Status harus belum / dikerjakan / selesai';
+                }
+
+                $desk = trim($d['deskripsi']);
+
+                $isValid = empty($errs);
+                if ($isValid) {
+                    $validCount++;
+                    $validPayloads[] = [
+                        'id_course' => $matchedCourse['id'],
+                        'judul'     => $judul,
+                        'deskripsi' => $desk !== '' ? $desk : null,
+                        'deadline'  => $deadlineNorm,
+                        'status'    => $statusNorm,
+                    ];
+                } else {
+                    $invalidCount++;
+                }
+
+                $previewRows[] = [
+                    'row_num' => $item['row_num'],
+                    'valid'   => $isValid,
+                    'errors'  => $errs,
+                    'data'    => [
+                        'nama_mata_kuliah' => $matchedCourse ? $matchedCourse['nama'] : $mkRaw,
+                        'judul'            => $judul,
+                        'deadline'         => $deadlineNorm ? substr($deadlineNorm, 0, 16) : $d['deadline'],
+                        'status'           => $statusNorm,
+                    ],
+                ];
+            }
+
+            $token = bin2hex(random_bytes(16));
+            $_SESSION['import_preview']['tugas'] = [
+                'token'   => $token,
+                'id_user' => $idUser,
+                'rows'    => $validPayloads,
+            ];
+
+            echo json_encode([
+                'ok'      => true,
+                'token'   => $token,
+                'summary' => [
+                    'total'   => count($previewRows),
+                    'valid'   => $validCount,
+                    'invalid' => $invalidCount,
+                ],
+                'columns' => ['nama_mata_kuliah', 'judul', 'deadline', 'status'],
+                'rows'    => $previewRows,
+            ]);
+            exit;
+        } elseif ($aksi === 'confirm_import_tugas') {
+            $token = $_POST['import_token'] ?? '';
+            $sess  = $_SESSION['import_preview']['tugas'] ?? null;
+
+            if (!$sess || !hash_equals($sess['token'], $token) || (int) $sess['id_user'] !== $idUser || empty($sess['rows'])) {
+                $flashMsg  = 'Sesi preview import tidak valid atau sudah kedaluwarsa.';
+                $flashType = 'warning';
+            } else {
+                mysqli_begin_transaction($conn);
+                try {
+                    $cekCourse = mysqli_prepare($conn, "SELECT c.id_course FROM courses c INNER JOIN semesters s ON s.id_semester = c.id_semester WHERE c.id_course = ? AND s.id_user = ? LIMIT 1");
+                    $insTugas  = mysqli_prepare($conn, "INSERT INTO assignments (id_course, judul, deskripsi, deadline, status) VALUES (?, ?, ?, ?, ?)");
+                    $insHist   = mysqli_prepare($conn, "INSERT INTO assignments_status_history (id_assignment, status) VALUES (?, ?)");
+
+                    $inserted = 0;
+                    foreach ($sess['rows'] as $row) {
+                        mysqli_stmt_bind_param($cekCourse, 'ii', $row['id_course'], $idUser);
+                        mysqli_stmt_execute($cekCourse);
+                        mysqli_stmt_store_result($cekCourse);
+                        if (mysqli_stmt_num_rows($cekCourse) === 0) {
+                            continue;
+                        }
+
+                        mysqli_stmt_bind_param($insTugas, 'issss', $row['id_course'], $row['judul'], $row['deskripsi'], $row['deadline'], $row['status']);
+                        mysqli_stmt_execute($insTugas);
+                        $newAssId = mysqli_insert_id($conn);
+
+                        mysqli_stmt_bind_param($insHist, 'is', $newAssId, $row['status']);
+                        mysqli_stmt_execute($insHist);
+                        $inserted++;
+                    }
+
+                    if ($cekCourse) mysqli_stmt_close($cekCourse);
+                    if ($insTugas) mysqli_stmt_close($insTugas);
+                    if ($insHist) mysqli_stmt_close($insHist);
+
+                    mysqli_commit($conn);
+                    unset($_SESSION['import_preview']['tugas']);
+                    header('Location: ' . base_url('page/tugas.php?msg=import_ok&cnt=' . $inserted));
+                    exit;
+                } catch (Throwable $e) {
+                    mysqli_rollback($conn);
+                    $flashMsg  = 'Terjadi kesalahan saat menyimpan data import tugas.';
+                    $flashType = 'warning';
+                }
+            }
         }
     }
 
     if (isset($_GET['msg'])) {
         $msgMap = [
-            'ok'   => 'Tugas baru berhasil ditambahkan.',
-            'edit' => 'Tugas berhasil diperbarui.',
-            'upd'  => 'Status tugas berhasil diperbarui.',
-            'del'  => 'Tugas berhasil dihapus.',
+            'ok'        => 'Tugas baru berhasil ditambahkan.',
+            'edit'      => 'Tugas berhasil diperbarui.',
+            'upd'       => 'Status tugas berhasil diperbarui.',
+            'del'       => 'Tugas berhasil dihapus.',
+            'import_ok' => ((int) ($_GET['cnt'] ?? 0)) . ' tugas berhasil diimpor dari Excel/CSV.',
         ];
         $flashMsg = $msgMap[$_GET['msg']] ?? '';
     }
@@ -338,15 +610,21 @@ require ROOT_PATH . '/layouts/navbar.php';
             <p class="sub">Kelola seluruh pekerjaan kuliah dan jangan sampai tenggat terlewat.</p>
         </div>
         <div class="actions">
+            <a href="?export=excel" class="btn btn-outline">
+                <i class="fa-solid fa-file-excel"></i> Export Excel
+            </a>
             <?php if ($modeDemo): ?>
-                <button type="button" class="btn btn-outline" data-demo="Tampilan kalender tugas menyusul">
-                    <i class="fa-regular fa-calendar"></i> Kalender
+                <button type="button" class="btn btn-soft" data-demo="Import massal tersedia pada akun pengguna (login)">
+                    <i class="fa-solid fa-file-import"></i> Import Excel/CSV
                 </button>
                 <button type="button" class="btn btn-primary" data-modal-open="#modalTambahTugas">
                     <i class="fa-solid fa-plus"></i> Tambah Tugas
                 </button>
             <?php else: ?>
                 <?php if ($matkul): ?>
+                    <button type="button" class="btn btn-soft" data-modal-open="#modalImportTugas">
+                        <i class="fa-solid fa-file-import"></i> Import Excel/CSV
+                    </button>
                     <button type="button" class="btn btn-primary" data-modal-open="#modalTambahTugas">
                         <i class="fa-solid fa-plus"></i> Tambah Tugas
                     </button>
@@ -656,9 +934,83 @@ require ROOT_PATH . '/layouts/navbar.php';
 </div>
 <?php endif; ?>
 
+<?php if (!$modeDemo && $matkul): ?>
+<!-- Modal import tugas Excel/CSV -->
+<div class="modal-backdrop" id="modalImportTugas" data-import-modal>
+    <div class="modal-panel modal-lg">
+        <div class="modal-head">
+            <div>
+                <h3>Import Tugas &amp; Deadline dari Excel / CSV</h3>
+                <p>Unduh template, unggah berkas, lalu periksa preview sebelum menyimpan ke database</p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="flex between wrap gap-2 mb-3">
+                <div class="flex gap-2 wrap">
+                    <a href="?export=template_tugas&fmt=xlsx" class="btn btn-soft btn-sm">
+                        <i class="fa-solid fa-file-excel"></i> Download Template (.xlsx)
+                    </a>
+                    <a href="?export=template_tugas&fmt=csv" class="btn btn-outline btn-sm">
+                        <i class="fa-solid fa-file-csv"></i> Template (.csv)
+                    </a>
+                </div>
+                <span class="badge badge-cream">Kolom: nama_mata_kuliah*, judul*, deadline*, status, deskripsi</span>
+            </div>
+
+            <form data-import-preview-form enctype="multipart/form-data">
+                <input type="hidden" name="aksi" value="preview_import_tugas">
+                <div class="form-group">
+                    <label class="form-label">File Excel (.xlsx / .csv) <span class="req">*</span></label>
+                    <input type="file" name="file_import" accept=".xlsx,.csv,.xls" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-soft btn-sm">
+                    <i class="fa-solid fa-magnifying-glass"></i> Unggah &amp; Preview Data
+                </button>
+            </form>
+
+            <div class="mt-3" data-import-error hidden style="background:var(--clay-soft);color:var(--clay);padding:12px 14px;border-radius:12px;font-size:13px;font-weight:600;"></div>
+
+            <div class="mt-3" data-import-preview-box hidden>
+                <div class="flex between wrap gap-2 mb-2">
+                    <strong style="font-size:14px;">Preview Data Import</strong>
+                    <div class="flex gap-1 wrap" data-import-summary></div>
+                </div>
+                <div class="table-wrap" style="max-height:260px;overflow:auto;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Baris</th>
+                                <th>Mata Kuliah</th>
+                                <th>Judul Tugas</th>
+                                <th>Deadline</th>
+                                <th>Status</th>
+                                <th>Status Validasi</th>
+                            </tr>
+                        </thead>
+                        <tbody data-import-tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-ghost" data-modal-close>Batal</button>
+            <form method="POST" action="" style="margin:0;">
+                <input type="hidden" name="aksi" value="confirm_import_tugas">
+                <input type="hidden" name="import_token" data-import-token value="">
+                <button type="submit" class="btn btn-primary" data-import-confirm-btn disabled>
+                    <i class="fa-solid fa-check"></i> Konfirmasi Import
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <?php require ROOT_PATH . '/layouts/footer.php'; ?>
 <script src="<?= asset('js/main.js') ?>"></script>
 <script src="<?= asset('js/tugas.js') ?>"></script>
+<script src="<?= asset('js/import_export.js') ?>"></script>
 <script>
 (function () {
     document.querySelectorAll('[data-edit-tugas]').forEach(function (btn) {

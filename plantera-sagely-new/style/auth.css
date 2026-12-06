@@ -1,0 +1,195 @@
+/* ============================================================
+   PLANtera SAGELY — Halaman Autentikasi (Login & Register)
+   ============================================================ */
+
+.auth-page {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1.08fr 1fr;
+    background: var(--cream-100);
+}
+
+/* ---------- Panel kiri (branding) ---------- */
+.auth-left {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(158deg, var(--sage-700) 0%, var(--sage-900) 74%);
+    color: var(--on-dark);
+    padding: 52px 58px;
+    display: flex;
+    flex-direction: column;
+}
+
+.auth-left::before {
+    content: '';
+    position: absolute;
+    width: 460px; height: 460px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(245, 240, 225, .13);
+    top: -160px; right: -140px;
+}
+.auth-left::after {
+    content: '';
+    position: absolute;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(245, 240, 225, .1);
+    bottom: -80px; left: -110px;
+}
+
+.auth-brand {
+    display: flex; align-items: center; gap: 13px;
+    position: relative; z-index: 2;
+}
+.auth-brand .brand-logo { background: rgba(245, 240, 225, .12); box-shadow: none; }
+.auth-brand .brand-nama { color: var(--on-dark); }
+.auth-brand .brand-nama em { color: #D9CFA8; }
+.auth-brand .brand-tag { color: rgba(245, 240, 225, .55); }
+
+.auth-hero { position: relative; z-index: 2; margin: 26px 0 0; max-width: 520px; padding: 0; }
+.auth-hero .badge { margin-bottom: 20px; background: rgba(245, 240, 225, .12); color: var(--on-dark); }
+.auth-hero h1 {
+    color: var(--on-dark);
+    font-size: clamp(30px, 3.6vw, 44px);
+    font-weight: 600;
+    line-height: 1.16;
+    letter-spacing: -.01em;
+}
+.auth-hero h1 em { font-style: italic; color: #D9CFA8; }
+.auth-hero > p { margin-top: 16px; font-size: 15px; color: rgba(245, 240, 225, .78); max-width: 420px; }
+
+.auth-fitur { margin-top: 30px; display: grid; gap: 14px; max-width: 480px; }
+.auth-fitur li { display: flex; align-items: center; gap: 14px; font-size: 14px; color: rgba(245, 240, 225, .9); }
+.auth-fitur .f-ico {
+    width: 40px; height: 40px; flex: none;
+    border-radius: 14px;
+    background: rgba(245, 240, 225, .1);
+    border: 1px solid rgba(245, 240, 225, .16);
+    display: grid; place-items: center;
+    font-size: 15px;
+    color: #D9CFA8;
+}
+
+.auth-ilustrasi {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: min(64%, 300px);
+    max-height: clamp(150px, 26vh, 240px);
+    object-fit: cover;
+    object-position: center;
+    margin: clamp(14px, 2.4vh, 26px) auto clamp(12px, 2vh, 22px);
+    border-radius: 22px;
+    border: 5px solid rgba(245, 240, 225, .18);
+    box-shadow: 0 22px 44px rgba(0, 0, 0, .32);
+    transform: rotate(-2deg);
+}
+
+.auth-quote {
+    position: relative; z-index: 2;
+    font-size: 13px;
+    color: rgba(245, 240, 225, .62);
+    font-style: italic;
+    margin-top: auto;
+    padding-top: 18px;
+}
+.auth-quote b { color: rgba(245, 240, 225, .85); font-style: normal; }
+
+/* ---------- Panel kanan (form) ---------- */
+.auth-right {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 44px 24px;
+    position: relative;
+}
+
+.auth-box { width: 100%; max-width: 440px; }
+
+.auth-card {
+    background: var(--card);
+    border: 1px solid var(--border-soft);
+    border-radius: 30px;
+    box-shadow: var(--shadow-md);
+    padding: 38px 38px 34px;
+}
+
+.auth-card .badge { margin-bottom: 14px; }
+.auth-card h2 { font-size: 27px; font-weight: 700; }
+.auth-card .sub { font-size: 13.5px; color: var(--muted); margin: 6px 0 26px; }
+
+.auth-card form { margin: 0; }
+
+.auth-opsi { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 22px; }
+.auth-opsi label { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--body-c); cursor: pointer; }
+.auth-opsi a { font-size: 13px; font-weight: 700; color: var(--sage-600); }
+.auth-opsi a:hover { text-decoration: underline; }
+
+.auth-divider {
+    display: flex; align-items: center; gap: 14px;
+    margin: 22px 0;
+    color: var(--faint);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border-soft); }
+
+.auth-sosial { width: 100%; }
+
+.auth-bawah { text-align: center; font-size: 13.5px; color: var(--muted); margin-top: 24px; }
+.auth-bawah a { font-weight: 700; color: var(--sage-600); }
+.auth-bawah a:hover { text-decoration: underline; }
+
+.auth-tamu {
+    margin-top: 14px;
+    width: 100%;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+.auth-tamu a { font-weight: 700; }
+.auth-tamu a:hover { color: var(--sage-600); }
+
+.auth-copy { margin-top: 26px; font-size: 12px; color: var(--muted); }
+
+/* Pesan error validasi */
+.field-error { display: none; font-size: 12px; color: var(--clay); margin-top: 6px; }
+.form-group.gagal .field-error { display: flex; align-items: center; gap: 6px; }
+.form-group.gagal .form-control { border-color: var(--clay); }
+
+/* Banner sukses register */
+.auth-sukses {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--sage-100);
+    border: 1px solid var(--sage-200);
+    color: var(--sage-700);
+    border-radius: var(--r-md);
+    padding: 13px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+/* ---------- Responsif ---------- */
+@media (max-height: 780px) {
+    .auth-ilustrasi { display: none; }
+}
+
+@media (max-width: 980px) {
+    .auth-page { grid-template-columns: 1fr; }
+    .auth-left { padding: 34px 28px; min-height: 340px; }
+    .auth-hero { padding: 26px 0 0; }
+    .auth-ilustrasi { max-height: 190px; margin: 20px auto 6px; }
+    .auth-quote { display: none; }
+    .auth-right { padding: 34px 20px 40px; }
+    .auth-card { padding: 28px 24px; }
+}
+
+@media (max-width: 480px) {
+    .auth-fitur { gap: 10px; }
+    .auth-fitur .f-ico { width: 34px; height: 34px; border-radius: 11px; }
+    .auth-ilustrasi { display: none; }
+}

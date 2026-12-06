@@ -1,0 +1,129 @@
+/* ============================================================
+   PLANtera SAGELY — Halaman Study Goals
+   ============================================================ */
+
+/* Ringkasan atas */
+.goals-ringkas {
+    display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
+    background: linear-gradient(120deg, var(--sage-700), var(--sage-900));
+    color: var(--on-dark);
+    border-radius: var(--r-xl);
+    padding: 26px 30px;
+    box-shadow: 0 16px 36px rgba(44, 58, 38, .26);
+    margin-bottom: 22px;
+}
+.goals-ringkas .gr-ring {
+    --p: 0;
+    width: 108px; height: 108px;
+    border-radius: 50%;
+    background: conic-gradient(#C9A96A calc(var(--p) * 1%), rgba(245, 240, 225, .15) 0);
+    display: grid; place-items: center;
+    flex: none;
+}
+.goals-ringkas .gr-ring .ring-inner { background: transparent; box-shadow: none; }
+.goals-ringkas .gr-ring b { color: var(--on-dark); font-size: 22px; }
+.goals-ringkas .gr-ring span { color: rgba(245, 240, 225, .6); font-size: 9.5px; }
+
+.goals-ringkas h3 { color: var(--on-dark); font-size: 21px; font-weight: 700; }
+.goals-ringkas p  { font-size: 13px; color: rgba(245, 240, 225, .72); margin-top: 4px; }
+
+.gr-stat { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.gr-stat .gs {
+    background: rgba(245, 240, 225, .1);
+    border: 1px solid rgba(245, 240, 225, .16);
+    padding: 8px 16px;
+    border-radius: 14px;
+    font-size: 12px;
+    display: flex; align-items: center; gap: 8px;
+}
+.gr-stat .gs b { font-size: 15px; color: var(--on-dark); }
+.gr-stat .gs i { color: #D9CFA8; }
+
+/* Filter kategori */
+.goal-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.goal-chip {
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1.5px solid var(--border-soft);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: all var(--ease);
+    display: inline-flex; align-items: center; gap: 7px;
+}
+.goal-chip:hover { border-color: var(--sage-300); color: var(--sage-700); }
+.goal-chip.active { background: var(--sage-800); border-color: var(--sage-800); color: var(--on-dark); }
+.goal-chip .gc-n { background: var(--pill); border-radius: 99px; padding: 1px 8px; font-size: 11px; }
+.goal-chip.active .gc-n { background: rgba(245, 240, 225, .18); }
+
+/* Kartu goal */
+.goals-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+
+.goal-card {
+    background: var(--card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-xl);
+    padding: 22px;
+    box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; gap: 15px;
+}
+
+.goal-top { display: flex; align-items: flex-start; gap: 14px; }
+.goal-iko {
+    width: 50px; height: 50px;
+    border-radius: 16px;
+    background: var(--gi, var(--sage-100));
+    color: var(--gic, var(--sage-700));
+    display: grid; place-items: center;
+    font-size: 19px;
+    flex: none;
+}
+.goal-top h3 { font-size: 16.5px; flex: 1; line-height: 1.3; }
+.goal-top .badge { flex: none; }
+
+.goal-desc { font-size: 13px; color: var(--muted); line-height: 1.55; }
+
+.goal-progres .gp-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+.goal-progres .gp-head span { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.goal-progres .gp-head b { font-size: 19px; color: var(--sage-700); font-variant-numeric: tabular-nums; }
+
+/* Milestone */
+.milestones { display: grid; gap: 8px; }
+.milestones li { display: flex; align-items: center; gap: 10px; font-size: 12.8px; color: var(--body-c); }
+.milestones .m-check {
+    width: 22px; height: 22px; flex: none;
+    border-radius: 50%;
+    border: 2px solid #D3C9A8;
+    display: grid; place-items: center;
+    color: #fff;
+    font-size: 10px;
+    background: transparent;
+}
+.milestones li.oke .m-check { background: var(--sage-500); border-color: var(--sage-500); }
+.milestones li.oke span { text-decoration: line-through; text-decoration-color: var(--sage-300); color: var(--muted); }
+
+.goal-foot {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    border-top: 1px dashed var(--border);
+    padding-top: 14px;
+    margin-top: auto;
+}
+.goal-foot .gf-tenggat {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--body-c);
+    background: var(--cream-50);
+    border: 1px solid var(--border-soft);
+    padding: 6px 13px;
+    border-radius: 999px;
+}
+.goal-foot .gf-tenggat i { color: var(--sage-600); }
+
+@media (max-width: 1024px) {
+    .goals-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+    .goals-ringkas { padding: 22px; gap: 18px; }
+}

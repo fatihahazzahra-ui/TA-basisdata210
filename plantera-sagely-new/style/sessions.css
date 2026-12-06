@@ -1,0 +1,121 @@
+/* ============================================================
+   PLANtera SAGELY — Halaman Study Sessions (timer & riwayat)
+   ============================================================ */
+
+.sessions-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+/* ---------- Kartu timer ---------- */
+.pomo-kartu { text-align: center; }
+
+.pomo-mode { justify-content: center; margin-bottom: 22px; }
+
+.pomo-ring-wrap { position: relative; width: 250px; height: 250px; margin: 0 auto; }
+
+.pomo-ring {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(var(--sage-500) calc(var(--p, 100) * 1%), var(--cream-200) 0);
+    transition: background .3s linear;
+    filter: drop-shadow(0 10px 20px rgba(62, 90, 52, .18));
+}
+.pomo-ringWrap-istirahat .pomo-ring {
+    background: conic-gradient(var(--teal) calc(var(--p, 100) * 1%), var(--cream-200) 0);
+    filter: drop-shadow(0 10px 20px rgba(110, 143, 134, .22));
+}
+
+.pomo-dalam {
+    position: absolute; inset: 16px;
+    border-radius: 50%;
+    background: var(--card);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 4px;
+}
+.pomo-waktu {
+    font-size: 54px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: .01em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+.pomo-status { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--sage-600); }
+.pomo-ringWrap-istirahat .pomo-status { color: var(--teal); }
+
+.pomo-kontrol { display: flex; justify-content: center; gap: 10px; margin-top: 24px; }
+.btn-pomo-utama { min-width: 150px; }
+
+.pomo-titik { display: flex; justify-content: center; gap: 9px; margin-top: 18px; }
+.pomo-titik span {
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    background: var(--cream-200);
+    border: 2px solid #D8CFB2;
+    transition: all var(--ease);
+}
+.pomo-titik span.isi { background: var(--sage-500); border-color: var(--sage-500); }
+.pomo-titik-label { font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+
+/* Info sesi (mata kuliah + catatan) */
+.pomo-info {
+    display: grid; gap: 12px;
+    text-align: left;
+    background: var(--cream-50);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-lg);
+    padding: 16px;
+    margin-top: 22px;
+}
+
+/* Daftar sesi hari ini */
+.pomo-hari-ini { text-align: left; margin-top: 18px; }
+.pomo-hari-ini h4 { font-size: 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sesi-mini {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    animation: fade-up .3s ease;
+}
+.sesi-mini + .sesi-mini { border-top: 1px solid var(--border-soft); }
+.sesi-mini .sm-ikon {
+    width: 34px; height: 34px;
+    border-radius: 11px;
+    background: var(--sage-100);
+    color: var(--sage-700);
+    display: grid; place-items: center;
+    font-size: 13px;
+    flex: none;
+}
+.sesi-mini b { font-size: 13px; color: var(--ink); display: block; }
+.sesi-mini span { font-size: 11.5px; color: var(--muted); }
+
+/* ---------- Kolom kanan ---------- */
+.sessions-kanan { display: grid; gap: 20px; }
+
+/* Rating fokus (titik-titik) */
+.fokus-rating { display: inline-flex; gap: 4px; }
+.fokus-rating i { font-size: 8.5px; color: #D8CFB2; }
+.fokus-rating i.isi { color: var(--amber); }
+
+/* Timeline riwayat */
+.riwayat-item { padding: 13px 4px; }
+.riwayat-item + .riwayat-item { border-top: 1px solid var(--border-soft); }
+.riwayat-item .r-head { display: flex; align-items: center; gap: 10px; }
+.riwayat-item .r-head b { font-size: 13.5px; color: var(--ink); }
+.riwayat-item .r-waktu { font-size: 11.5px; color: var(--faint); margin-left: auto; }
+.riwayat-item .r-meta { display: flex; align-items: center; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
+.riwayat-item .r-catatan { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+
+@media (max-width: 1120px) {
+    .sessions-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+    .pomo-ring-wrap { width: 210px; height: 210px; }
+    .pomo-waktu { font-size: 44px; }
+    .btn-pomo-utama { min-width: 120px; }
+}

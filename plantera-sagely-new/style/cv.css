@@ -1,0 +1,210 @@
+/* ============================================================
+   PLANtera SAGELY — Halaman CV Builder
+   ============================================================ */
+
+.cv-halaman {
+    display: grid;
+    grid-template-columns: 1fr 1.04fr;
+    gap: 22px;
+    align-items: start;
+}
+
+.cv-form-kolom { display: grid; gap: 18px; min-width: 0; }
+
+/* ---------- Toolbar atas ---------- */
+.cv-toolbar {
+    display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+.cv-toolbar .ct-progres { flex: 1; min-width: 240px; }
+.cv-toolbar .ct-progres .p-head { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.cv-toolbar .ct-progres b { font-size: 14px; color: var(--ink); }
+.cv-toolbar .ct-progres span { font-size: 12px; color: var(--muted); }
+
+.cv-templat { display: flex; align-items: center; gap: 10px; }
+.swatch {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    box-shadow: 0 0 0 1.5px var(--border);
+    cursor: pointer;
+    transition: transform var(--ease), border-color var(--ease);
+    position: relative;
+}
+.swatch:hover { transform: scale(1.1); }
+.swatch.active { border-color: var(--white); box-shadow: 0 0 0 2.5px var(--sage-600); }
+.swatch.s1 { background: linear-gradient(135deg, #3E5A34, #8FA878); }
+.swatch.s2 { background: linear-gradient(135deg, #A98A4E, #E3DBC2); }
+.swatch.s3 { background: linear-gradient(135deg, #B36D53, #E7B7A5); }
+
+/* ---------- Baris repeatable ---------- */
+.baris-item {
+    background: var(--cream-50);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-lg);
+    padding: 16px;
+    margin-bottom: 12px;
+    position: relative;
+    animation: fade-up .25s ease;
+}
+.baris-item .b-hapus {
+    position: absolute;
+    top: 12px; right: 12px;
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    color: var(--muted);
+    display: grid; place-items: center;
+    transition: background var(--ease), color var(--ease);
+}
+.baris-item .b-hapus:hover { background: var(--clay-soft); color: var(--clay); }
+
+.btn-tambah-baris {
+    width: 100%;
+    border: 2px dashed var(--border);
+    border-radius: var(--r-lg);
+    padding: 13px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    transition: all var(--ease);
+}
+.btn-tambah-baris:hover { border-color: var(--sage-300); color: var(--sage-700); background: var(--sage-50); }
+
+/* ---------- Chips keahlian ---------- */
+.skill-form {
+    display: flex; gap: 10px; flex-wrap: wrap;
+}
+.skill-form input { flex: 1; min-width: 160px; }
+.skill-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.skill-chip {
+    display: inline-flex; align-items: center; gap: 9px;
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    padding: 7px 8px 7px 15px;
+    font-size: 12.8px;
+    font-weight: 600;
+    color: var(--ink);
+    animation: fade-up .25s ease;
+}
+.skill-chip .level {
+    font-size: 10.5px;
+    color: var(--sage-700);
+    background: var(--sage-100);
+    padding: 2px 9px;
+    border-radius: 99px;
+}
+.skill-chip button {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    color: var(--faint);
+    display: grid; place-items: center;
+    font-size: 10px;
+}
+.skill-chip button:hover { background: var(--clay-soft); color: var(--clay); }
+
+/* ---------- Pratinjau CV ---------- */
+.cv-preview-wrap { position: sticky; top: calc(var(--nav-h) + 20px); }
+
+.cv-preview {
+    --aksen: var(--sage-700);
+    --aksen-soft: var(--sage-100);
+    background: var(--white);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-md);
+    padding: 38px 42px;
+    min-height: 880px;
+    font-size: 12.5px;
+    color: var(--body-c);
+}
+.cv-preview[data-tema="krem"]   { --aksen: #8A6D3B; --aksen-soft: #F5EEDA; }
+.cv-preview[data-tema="clay"]   { --aksen: #A05C43; --aksen-soft: #F8EAE4; }
+
+.cv-preview .cvp-head {
+    display: flex; align-items: center; gap: 18px;
+    padding-bottom: 20px;
+    border-bottom: 2.5px solid var(--aksen);
+    margin-bottom: 20px;
+}
+.cvp-avatar {
+    width: 68px; height: 68px;
+    border-radius: 50%;
+    background: var(--aksen);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 24px;
+    display: grid; place-items: center;
+    flex: none;
+}
+.cvp-nama { font-family: var(--font-display); font-size: 27px; font-weight: 700; color: var(--ink); line-height: 1.1; }
+.cvp-jabatan { font-size: 11.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--aksen); margin-top: 5px; }
+.cvp-kontak {
+    margin-left: auto;
+    display: grid;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+}
+.cvp-kontak span { display: inline-flex; align-items: center; gap: 7px; justify-content: flex-end; }
+.cvp-kontak i { color: var(--aksen); width: 13px; text-align: center; }
+
+.cvp-bagian { margin-bottom: 20px; }
+.cvp-bagian h4 {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--aksen);
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;
+}
+.cvp-bagian h4::after { content: ''; flex: 1; height: 1.5px; background: var(--aksen-soft); }
+
+.cvp-teks { line-height: 1.65; }
+
+.cvp-item { display: grid; grid-template-columns: 105px 1fr; gap: 14px; padding: 7px 0; }
+.cvp-item .tahun { font-size: 11px; font-weight: 700; color: var(--aksen); padding-top: 2px; }
+.cvp-item b { display: block; font-size: 13px; color: var(--ink); }
+.cvp-item .institusi { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.cvp-item p { font-size: 11.8px; margin-top: 3px; line-height: 1.55; }
+
+.cvp-skills { display: flex; flex-wrap: wrap; gap: 7px; }
+.cvp-skill {
+    border: 1.5px solid var(--aksen-soft);
+    background: var(--aksen-soft);
+    color: var(--aksen);
+    border-radius: 999px;
+    padding: 4px 13px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+.cvp-skill small { font-weight: 600; opacity: .75; margin-left: 4px; }
+
+.cvp-prestasi li { display: flex; align-items: baseline; gap: 10px; padding: 5px 0; font-size: 12px; }
+.cvp-prestasi li::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--aksen); flex: none; transform: translateY(-1px); }
+.cvp-prestasi .thn { margin-left: auto; font-size: 11px; color: var(--faint); font-weight: 600; }
+
+.cv-preview-kosong { color: var(--faint); font-style: italic; }
+
+/* Ikon bagian form */
+.form-head-ikon {
+    width: 38px; height: 38px;
+    border-radius: 12px;
+    background: var(--sage-100);
+    color: var(--sage-700);
+    display: grid; place-items: center;
+    font-size: 15px;
+}
+
+@media (max-width: 1120px) {
+    .cv-halaman { grid-template-columns: 1fr; }
+    .cv-preview-wrap { position: static; }
+}
+@media (max-width: 640px) {
+    .cv-preview { padding: 26px 22px; min-height: auto; }
+    .cvp-kontak { margin-left: 0; text-align: left; }
+    .cvp-head { flex-wrap: wrap; }
+}

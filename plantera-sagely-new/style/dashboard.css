@@ -1,0 +1,134 @@
+/* ============================================================
+   PLANtera SAGELY — Halaman Dashboard
+   ============================================================ */
+
+/* ---------- Kartu sapaan (hero) ---------- */
+.dash-hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(120deg, var(--sage-700) 0%, var(--sage-800) 58%, var(--sage-900) 100%);
+    border-radius: var(--r-xl);
+    color: var(--on-dark);
+    padding: 30px 34px;
+    display: flex; align-items: center; gap: 26px; flex-wrap: wrap;
+    box-shadow: 0 18px 40px rgba(44, 58, 38, .28);
+}
+.dash-hero::before {
+    content: '';
+    position: absolute;
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(245, 240, 225, .12);
+    right: -90px; top: -130px;
+}
+.dash-hero::after {
+    content: '';
+    position: absolute;
+    width: 210px; height: 210px;
+    border-radius: 50%;
+    background: rgba(245, 240, 225, .05);
+    left: 34%; bottom: -120px;
+}
+.dash-hero .hero-teks { flex: 1; min-width: 260px; position: relative; z-index: 1; }
+.dash-hero .badge { background: rgba(245, 240, 225, .13); color: var(--on-dark); margin-bottom: 14px; }
+.dash-hero h2 {
+    color: var(--on-dark);
+    font-size: clamp(24px, 2.6vw, 32px);
+    font-weight: 700;
+    letter-spacing: -.01em;
+}
+.dash-hero h2 em { font-style: italic; color: #D9CFA8; }
+.dash-hero p { margin-top: 10px; font-size: 13.5px; color: rgba(245, 240, 225, .75); max-width: 470px; }
+.dash-hero .hero-aksi { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; position: relative; z-index: 1; }
+.dash-hero .btn-putih { background: var(--on-dark); color: var(--sage-800); }
+.dash-hero .btn-putih:hover { background: #fff; }
+.dash-hero .btn-garis { border-color: rgba(245, 240, 225, .38); color: var(--on-dark); }
+.dash-hero .btn-garis:hover { background: rgba(245, 240, 225, .12); }
+
+.hero-ring {
+    --p: 75;
+    width: 118px; height: 118px;
+    border-radius: 50%;
+    background: conic-gradient(#C9A96A calc(var(--p) * 1%), rgba(245, 240, 225, .14) 0);
+    display: grid; place-items: center;
+    flex: none;
+    position: relative; z-index: 1;
+}
+.hero-ring .ring-inner { background: transparent; box-shadow: none; }
+.hero-ring b { color: var(--on-dark); font-size: 22px; }
+.hero-ring span { color: rgba(245, 240, 225, .65); }
+
+/* ---------- Grid konten ---------- */
+.dash-grid {
+    display: grid;
+    grid-template-columns: 1.9fr 1fr;
+    gap: 20px;
+    align-items: start;
+}
+.dash-kolom { display: grid; gap: 20px; min-width: 0; }
+
+/* ---------- Grafik batang mingguan ---------- */
+.bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    height: 190px;
+    padding: 8px 4px 0;
+}
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end; }
+.bar-nilai { font-size: 11.5px; font-weight: 700; color: var(--sage-600); font-variant-numeric: tabular-nums; }
+.bar {
+    width: 100%;
+    max-width: 44px;
+    border-radius: 12px 12px 6px 6px;
+    background: linear-gradient(180deg, var(--sage-400), var(--sage-600));
+    min-height: 6px;
+    transition: filter var(--ease);
+}
+.bar-col:hover .bar { filter: brightness(1.12); }
+.bar-col.tertinggi .bar { background: linear-gradient(180deg, #C9A96A, var(--gold)); }
+.bar-label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.bar-col.hari-ini .bar-label { color: var(--sage-700); font-weight: 700; }
+
+.chart-foot {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    border-top: 1px dashed var(--border);
+    margin-top: 18px; padding-top: 16px;
+}
+.chart-foot .cf-item { flex: 1; min-width: 130px; }
+.chart-foot b { display: block; font-size: 17px; color: var(--ink); }
+.chart-foot span { font-size: 11.5px; color: var(--muted); }
+
+/* ---------- Daftar jadwal hari ini & deadline ----------
+   (memakai .today-row / .deadline-row / .target-item dari style.css) */
+
+/* ---------- Banner kutipan ---------- */
+.quote-banner {
+    display: flex; align-items: center; gap: 20px;
+    background: var(--gold-soft);
+    border: 1px solid #E9DDC2;
+    border-radius: var(--r-xl);
+    padding: 22px 28px;
+}
+.quote-banner .q-iko {
+    width: 52px; height: 52px; flex: none;
+    border-radius: 17px;
+    background: var(--white);
+    color: var(--gold);
+    display: grid; place-items: center;
+    font-size: 19px;
+    box-shadow: var(--shadow-sm);
+}
+.quote-banner blockquote { font-family: var(--font-display); font-size: 17.5px; font-style: italic; color: var(--ink); line-height: 1.45; }
+.quote-banner cite { display: block; font-family: var(--font-body); font-style: normal; font-size: 12px; color: var(--muted); margin-top: 6px; font-weight: 600; }
+
+/* ---------- Responsif ---------- */
+@media (max-width: 1120px) {
+    .dash-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+    .dash-hero { padding: 24px 20px; }
+    .dash-hero .hero-aksi .btn { flex: 1; justify-content: center; }
+    .bar-chart { gap: 8px; height: 150px; }
+    .quote-banner { flex-direction: column; text-align: center; padding: 20px; }
+}

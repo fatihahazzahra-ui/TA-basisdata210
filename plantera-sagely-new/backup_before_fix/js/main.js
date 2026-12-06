@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  PLANtera SAGELY — JavaScript utama (interaksi global)
+ *  PLANTERA SAGELY — JavaScript utama (interaksi global)
  *  Dipakai oleh semua halaman aplikasi.
  * ============================================================ */
 (function () {

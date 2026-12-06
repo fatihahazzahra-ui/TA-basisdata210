@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  PLANtera SAGELY — JS halaman Tugas & Deadline
+ *  PLANTERA SAGELY — JS halaman Tugas & Deadline
  *  Filter status, mata kuliah, dan pencarian.
  * ============================================================ */
 (function () {

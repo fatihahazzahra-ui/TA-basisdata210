@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  PLANtera SAGELY — JS halaman Materi Perkuliahan
+ *  PLANTERA SAGELY — JS halaman Materi Perkuliahan
  *  Filter pencarian, mata kuliah, jenis, dan pengurutan.
  * ============================================================ */
 (function () {

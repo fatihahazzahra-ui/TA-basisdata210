@@ -1,5 +1,5 @@
 ============================================================
- PLANtera SAGELY — Personal Academic Planner Mahasiswa
+ PLANTERA SAGELY — Personal Academic Planner Mahasiswa
  Frontend: PHP Native + HTML + CSS + JavaScript
 ============================================================
 
@@ -26,19 +26,16 @@ plantera-sagely/
 ├── js/                  → semua file JavaScript (main.js = interaksi global)
 ├── img/                 → logo, ilustrasi, aset gambar
 ├── function/            → config.php, helpers.php, data_dummy.php
-└── db/                  → tempat file SQL kamu (14 tabel) — TIDAK DIUBAH
+└── db/                  → tempat file SQL (14 tabel) 
 
 CATATAN PENTING
 ---------------
-- Belum ada database & CRUD (sesuai instruksi). Seluruh halaman
-  memakai data dummy dari: function/data_dummy.php.
-  Nanti tinggal ganti isi fungsi-fungsi di file itu dengan query
-  ke 14 tabel kamu, struktur tabel tidak perlu disentuh sama sekali.
+
 - Tombol/modal/form sudah punya interaksi (toast, validasi, filter,
-  timer pomodoro, live preview CV) namun belum menyimpan data.
+  timer pomodoro, live preview CV) dan sudah menyimpan data.
 - Font & warna mengikuti referensi desain: Playfair Display (judul)
   + DM Sans (body), palet sage green / cream / putih.
-  Koneksi internet diperlukan agar font & ikon (CDN) tampil.
+  
 
 AKSES CEPAT HALAMAN
 -------------------

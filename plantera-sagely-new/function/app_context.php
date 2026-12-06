@@ -1,7 +1,7 @@
 <?php
 /**
  * ============================================================
- *  PLANtera SAGELY — Konteks Mode Aplikasi (Demo vs User)
+ *  PLANTERA SAGELY — Konteks Mode Aplikasi (Demo vs User)
  *  Memastikan pemisahan penuh antara mode demo (data_dummy.php)
  *  dan mode user (MySQL berdasarkan $_SESSION['id_user']).
  * ============================================================
@@ -32,6 +32,10 @@ if ($modeDemo) {
     $notifNavbar = function_exists('data_notifikasi') ? data_notifikasi() : [];
 } else {
     require_once ROOT_PATH . '/db/koneksi.php';
+    $conn = $conn ?? ($GLOBALS['conn'] ?? null);
+    if (!($conn instanceof mysqli)) {
+        die('Koneksi database $conn belum tersedia!');
+    }
 
     if (empty($_SESSION['id_user'])) {
         header('Location: ' . base_url('page/login.php'));

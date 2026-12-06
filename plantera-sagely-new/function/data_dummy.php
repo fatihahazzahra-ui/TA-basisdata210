@@ -1,7 +1,7 @@
 <?php
 /**
  * ============================================================
- *  PLANtera SAGELY — Data Dummy (sementara, belum terhubung DB)
+ *  PLANTERA SAGELY — Data Dummy (sementara, belum terhubung DB)
  *  Seluruh halaman membaca data dari file ini.
  *  Nantinya fungsi-fungsi di bawah akan diganti query ke
  *  14 tabel database Anda tanpa mengubah struktur tabel.

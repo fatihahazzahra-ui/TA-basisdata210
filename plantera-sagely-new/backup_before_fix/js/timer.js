@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  PLANtera SAGELY — JS Timer Pomodoro (Study Sessions)
+ *  PLANTERA SAGELY — JS Timer Pomodoro (Study Sessions)
  * ============================================================ */
 (function () {
     'use strict';

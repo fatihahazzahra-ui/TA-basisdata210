@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  PLANtera SAGELY — JS CV Builder (live preview)
+ *  PLANTERA SAGELY — JS CV Builder (live preview)
  * ============================================================ */
 (function () {
     'use strict';

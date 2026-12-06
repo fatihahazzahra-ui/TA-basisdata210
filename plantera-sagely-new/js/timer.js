@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  PLANtera SAGELY — Timer Pomodoro (Study Sessions)
+ *  PLANTERA SAGELY — Timer Pomodoro (Study Sessions)
  * ============================================================ */
 (function () {
     'use strict';

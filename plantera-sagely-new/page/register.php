@@ -1,4 +1,3 @@
-
 <?php
 /**
  * page/register.php — pendaftaran akun Plantera Sagely
@@ -10,6 +9,10 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/../function/config.php';
 require_once __DIR__ . '/../db/koneksi.php';
+$conn = $conn ?? ($GLOBALS['conn'] ?? null);
+if (!($conn instanceof mysqli)) {
+    die('Koneksi database $conn belum tersedia!');
+}
 
 $page_title = 'Daftar';
 $extra_css  = ['auth.css'];

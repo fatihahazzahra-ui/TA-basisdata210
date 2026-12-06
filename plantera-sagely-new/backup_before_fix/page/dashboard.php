@@ -1,6 +1,6 @@
 <?php
 /**
- * PLANtera SAGELY — Dashboard
+ * PLANTERA SAGELY — Dashboard
  * Akun pengguna mengambil data dari MySQL berdasarkan session id_user.
  * Mode demo tetap menggunakan data_dummy.php.
  */

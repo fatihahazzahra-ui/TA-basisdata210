@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  PLANtera SAGELY — JS Import Excel/CSV (Preview & Konfirmasi)
+ *  PLANTERA SAGELY — JS Import Excel/CSV (Preview & Konfirmasi)
  * ============================================================ */
 (function () {
     'use strict';

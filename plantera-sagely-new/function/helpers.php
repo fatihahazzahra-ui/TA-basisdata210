@@ -1,7 +1,7 @@
 <?php
 /**
  * ============================================================
- *  PLANtera SAGELY — Kumpulan fungsi bantu umum
+ *  PLANTERA SAGELY — Kumpulan fungsi bantu umum
  * ============================================================
  */
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * ============================================================
- *  PLANtera SAGELY — Helper Import Excel/CSV & Export Excel
+ *  PLANTERA SAGELY — Helper Import Excel/CSV & Export Excel
  *  Pure PHP Native (tanpa library eksternal / Composer).
  *  Mendukung .xlsx (OOXML via ZipArchive), .xls (XML/HTML), & .csv
  * ============================================================

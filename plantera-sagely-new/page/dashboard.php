@@ -121,37 +121,39 @@ if ($modeDemo) {
              WHERE c.id_semester = ? AND s.id_user = ?
              ORDER BY c.nama_mata_kuliah, FIELD(cs.hari,'Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'), cs.jam_mulai"
         );
-        mysqli_stmt_bind_param($stmt, 'ii', $idSemester, $idUser);
-        mysqli_stmt_execute($stmt);
-        $resultCourses = mysqli_stmt_get_result($stmt);
+        if ($stmt) {
+            mysqli_stmt_bind_param($stmt, 'ii', $idSemester, $idUser);
+            mysqli_stmt_execute($stmt);
+            $resultCourses = mysqli_stmt_get_result($stmt);
 
-        while ($row = mysqli_fetch_assoc($resultCourses)) {
-            $idCourse = (int) $row['id_course'];
-            if (!isset($matkul[$idCourse])) {
-                $matkul[$idCourse] = [
-                    'id' => $idCourse,
-                    'nama' => $row['nama_mata_kuliah'],
-                    'kode' => 'MK-' . $idCourse,
-                    'sks' => (int) $row['sks'],
-                    'dosen' => $row['dosen'] ?: 'Dosen belum diisi',
-                    'warna' => $warnaMatkul[count($matkul) % count($warnaMatkul)],
-                    'jadwal' => []
-                ];
-            }
+            while ($row = mysqli_fetch_assoc($resultCourses)) {
+                $idCourse = (int) $row['id_course'];
+                if (!isset($matkul[$idCourse])) {
+                    $matkul[$idCourse] = [
+                        'id' => $idCourse,
+                        'nama' => $row['nama_mata_kuliah'],
+                        'kode' => 'MK-' . $idCourse,
+                        'sks' => (int) $row['sks'],
+                        'dosen' => $row['dosen'] ?: 'Dosen belum diisi',
+                        'warna' => $warnaMatkul[count($matkul) % count($warnaMatkul)],
+                        'jadwal' => []
+                    ];
+                }
 
-            if ($row['hari'] !== null) {
-                $matkul[$idCourse]['jadwal'][] = [
-                    'hari' => $row['hari'],
-                    'mulai' => $row['jam_mulai'],
-                    'selesai' => $row['jam_selesai'],
-                    'tipe' => 'Kuliah',
-                    'ruang' => trim(($row['nama_ruangan'] ?? 'Ruang belum diisi') .
-                        (!empty($row['gedung']) ? ' · ' . $row['gedung'] : ''))
-                ];
+                if ($row['hari'] !== null) {
+                    $matkul[$idCourse]['jadwal'][] = [
+                        'hari' => $row['hari'],
+                        'mulai' => $row['jam_mulai'],
+                        'selesai' => $row['jam_selesai'],
+                        'tipe' => 'Kuliah',
+                        'ruang' => trim(($row['nama_ruangan'] ?? 'Ruang belum diisi') .
+                            (!empty($row['gedung']) ? ' · ' . $row['gedung'] : ''))
+                    ];
+                }
             }
+            mysqli_stmt_close($stmt);
+            $matkul = array_values($matkul);
         }
-        mysqli_stmt_close($stmt);
-        $matkul = array_values($matkul);
 
         $stmt = mysqli_prepare(
             $conn,
@@ -163,32 +165,34 @@ if ($modeDemo) {
              WHERE s.id_user = ? AND s.id_semester = ?
              ORDER BY a.deadline ASC"
         );
-        mysqli_stmt_bind_param($stmt, 'ii', $idUser, $idSemester);
-        mysqli_stmt_execute($stmt);
-        $resultAssignments = mysqli_stmt_get_result($stmt);
+        if ($stmt) {
+            mysqli_stmt_bind_param($stmt, 'ii', $idUser, $idSemester);
+            mysqli_stmt_execute($stmt);
+            $resultAssignments = mysqli_stmt_get_result($stmt);
 
-        while ($row = mysqli_fetch_assoc($resultAssignments)) {
-            $status = $row['status'];
-            if ($status !== 'selesai' && strtotime($row['deadline']) < time()) {
-                $statusDashboard = 'terlambat';
-            } elseif ($status === 'selesai') {
-                $statusDashboard = 'selesai';
-            } else {
-                $statusDashboard = 'aktif';
+            while ($row = mysqli_fetch_assoc($resultAssignments)) {
+                $status = $row['status'];
+                if ($status !== 'selesai' && strtotime($row['deadline']) < time()) {
+                    $statusDashboard = 'terlambat';
+                } elseif ($status === 'selesai') {
+                    $statusDashboard = 'selesai';
+                } else {
+                    $statusDashboard = 'aktif';
+                }
+
+                $tugas[] = [
+                    'id' => (int) $row['id_assignment'],
+                    'matkul_id' => (int) $row['id_course'],
+                    'judul' => $row['judul'],
+                    'deadline' => $row['deadline'],
+                    'status' => $statusDashboard,
+                    'status_db' => $status,
+                    'kode_matkul' => 'MK-' . (int) $row['id_course'],
+                    'nama_matkul' => $row['nama_mata_kuliah']
+                ];
             }
-
-            $tugas[] = [
-                'id' => (int) $row['id_assignment'],
-                'matkul_id' => (int) $row['id_course'],
-                'judul' => $row['judul'],
-                'deadline' => $row['deadline'],
-                'status' => $statusDashboard,
-                'status_db' => $status,
-                'kode_matkul' => 'MK-' . (int) $row['id_course'],
-                'nama_matkul' => $row['nama_mata_kuliah']
-            ];
+            mysqli_stmt_close($stmt);
         }
-        mysqli_stmt_close($stmt);
     }
 
     $tugasAktif = array_values(array_filter($tugas, fn($t) => $t['status'] === 'aktif'));
@@ -227,19 +231,21 @@ if ($modeDemo) {
                   deadline IS NULL, deadline ASC
          LIMIT 3"
     );
-    mysqli_stmt_bind_param($stmt, 'i', $idUser);
-    mysqli_stmt_execute($stmt);
-    $resultGoals = mysqli_stmt_get_result($stmt);
-    while ($row = mysqli_fetch_assoc($resultGoals)) {
-        $goals[] = [
-            'id' => (int) $row['id_goal'],
-            'judul' => $row['target'],
-            'progres' => $row['status'] === 'tercapai' ? 100 : 0,
-            'status' => $row['status'],
-            'deadline' => $row['deadline']
-        ];
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, 'i', $idUser);
+        mysqli_stmt_execute($stmt);
+        $resultGoals = mysqli_stmt_get_result($stmt);
+        while ($row = mysqli_fetch_assoc($resultGoals)) {
+            $goals[] = [
+                'id' => (int) $row['id_goal'],
+                'judul' => $row['target'],
+                'progres' => $row['status'] === 'tercapai' ? 100 : 0,
+                'status' => $row['status'],
+                'deadline' => $row['deadline']
+            ];
+        }
+        mysqli_stmt_close($stmt);
     }
-    mysqli_stmt_close($stmt);
 
     $stmt = mysqli_prepare(
         $conn,
@@ -251,16 +257,18 @@ if ($modeDemo) {
                               AND DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 6 DAY)
          GROUP BY ss.tanggal"
     );
-    mysqli_stmt_bind_param($stmt, 'i', $idUser);
-    mysqli_stmt_execute($stmt);
-    $resultSessions = mysqli_stmt_get_result($stmt);
     $jamPerHari = array_fill(1, 7, 0.0);
-    while ($row = mysqli_fetch_assoc($resultSessions)) {
-        $nomorHari = (int) date('N', strtotime($row['tanggal']));
-        // Kolom durasi diasumsikan menyimpan menit.
-        $jamPerHari[$nomorHari] = ((int) $row['total_durasi']) / 60;
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, 'i', $idUser);
+        mysqli_stmt_execute($stmt);
+        $resultSessions = mysqli_stmt_get_result($stmt);
+        while ($row = mysqli_fetch_assoc($resultSessions)) {
+            $nomorHari = (int) date('N', strtotime($row['tanggal']));
+            // Kolom durasi diasumsikan menyimpan menit.
+            $jamPerHari[$nomorHari] = ((int) $row['total_durasi']) / 60;
+        }
+        mysqli_stmt_close($stmt);
     }
-    mysqli_stmt_close($stmt);
 
     $statMinggu = [];
     $namaHari = [1 => 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
@@ -276,13 +284,15 @@ if ($modeDemo) {
          WHERE g.id_user = ? AND ss.tanggal <= CURDATE()
          ORDER BY ss.tanggal DESC"
     );
-    mysqli_stmt_bind_param($stmt, 'i', $idUser);
-    mysqli_stmt_execute($stmt);
-    $resultDates = mysqli_stmt_get_result($stmt);
-    while ($row = mysqli_fetch_assoc($resultDates)) {
-        $tanggalBelajar[] = $row['tanggal'];
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, 'i', $idUser);
+        mysqli_stmt_execute($stmt);
+        $resultDates = mysqli_stmt_get_result($stmt);
+        while ($row = mysqli_fetch_assoc($resultDates)) {
+            $tanggalBelajar[] = $row['tanggal'];
+        }
+        mysqli_stmt_close($stmt);
     }
-    mysqli_stmt_close($stmt);
 
     $totalJam = array_sum(array_column($statMinggu, 'jam'));
     $daftarJam = array_column($statMinggu, 'jam');

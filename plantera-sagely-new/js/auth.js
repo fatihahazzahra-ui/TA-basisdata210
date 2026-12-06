@@ -1,6 +1,6 @@
 /**
  * ============================================================
- *  PLANtera SAGELY — JS halaman Login & Register
+ *  PLANTERA SAGELY — JS halaman Login & Register
  * ============================================================ */
 (function () {
     'use strict';

@@ -1,7 +1,7 @@
 <?php
 /**
  * ============================================================
- *  PLANtera SAGELY — Personal Academic Planner Mahasiswa
+ *  PLANTERA SAGELY — Personal Academic Planner Mahasiswa
  *  File konfigurasi dasar aplikasi
  * ============================================================
  */

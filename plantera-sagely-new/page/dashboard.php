@@ -311,14 +311,13 @@ if ($modeDemo) {
             && $tanggal <= date('Y-m-d', strtotime('sunday this week'));
     });
 
-    $progresSemester = 0;
-    if ($semAktif) {
-        $mulai = strtotime($semAktif['tanggal_mulai']);
-        $selesai = strtotime($semAktif['tanggal_selesai']);
-        $sekarang = time();
-        if ($selesai > $mulai) {
-            $progresSemester = (int) round(max(0, min(1, ($sekarang - $mulai) / ($selesai - $mulai))) * 100);
-        }
+    // Progres semester = tugas selesai / seluruh tugas pada semester aktif milik
+    // pengguna yang login ($tugas sudah difilter id_user + id_semester di atas).
+    // Jika belum ada tugas, nilainya null agar tampil "Belum ada data".
+    $progresSemester = null;
+    $totalTugasSemester = count($tugas);
+    if ($totalTugasSemester > 0) {
+        $progresSemester = (int) round(count($tugasSelesai) / $totalTugasSemester * 100);
     }
 
     // Skema database saat ini belum memiliki kolom/tabel penyimpanan IPK.
@@ -357,10 +356,22 @@ $jumlahKelas = count($jadwalHariIni);
                 <a href="<?= base_url('page/tugas.php') ?>" class="btn btn-garis"><i class="fa-solid fa-list-check"></i> Lihat semua tugas</a>
             </div>
         </div>
-        <div class="hero-ring">
+        <?php
+            $adaProgres = $progresSemester !== null;
+            $persenRing = $adaProgres ? max(0, min(100, (int) $progresSemester)) : 0;
+        ?>
+        <div class="hero-ring"
+             style="background: conic-gradient(#c9a96a 0 <?= $persenRing ?>%, rgba(255,255,255,.12) <?= $persenRing ?>% 100%);"
+             role="img"
+             aria-label="<?= $adaProgres ? 'Progres semester ' . $persenRing . ' persen' : 'Progres semester belum ada data' ?>">
             <div class="ring-inner">
-                <b><?= (int) $progresSemester ?>%</b>
-                <span>Progres<br>semester</span>
+                <?php if ($adaProgres): ?>
+                    <b><?= $persenRing ?>%</b>
+                    <span>Progres<br>semester</span>
+                <?php else: ?>
+                    <b>&mdash;</b>
+                    <span>Belum ada<br>data</span>
+                <?php endif; ?>
             </div>
         </div>
     </section>

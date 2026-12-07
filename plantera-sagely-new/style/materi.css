@@ -115,3 +115,19 @@
     .materi-grid { grid-template-columns: 1fr; }
     .materi-toolbar { grid-template-columns: 1fr; }
 }
+
+.upload-zone {
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+.upload-zone.drag-active {
+    border: 2px dashed var(--primary, #4C6B3F) !important;
+    background: rgba(76, 107, 63, .08);
+}
+
+.upload-zone.file-selected {
+    border: 2px solid var(--primary, #4C6B3F);
+    background: rgba(76, 107, 63, .05);
+}
+

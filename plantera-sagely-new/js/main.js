@@ -207,4 +207,79 @@
     if (new URLSearchParams(window.location.search).get('registered')) {
         showToast('Akun berhasil dibuat. Silakan masuk!');
     }
+
+    
+    /* ---------- 13. Drag & Drop Upload Materi ---------- */
+    document.addEventListener('DOMContentLoaded', function () {
+        const zone = document.querySelector('.upload-zone');
+        if (!zone) return;
+
+        const input = zone.querySelector('input[type="file"]');
+        if (!input) return;
+
+        const teksAwal = zone.querySelector('b');
+        const teksInfo = zone.querySelector('span');
+
+        function tampilkanFile(file) {
+            if (!file) return;
+
+            if (file.size > 25 * 1024 * 1024) {
+                showToast('Ukuran file maksimal 25 MB.', 'warning');
+                input.value = '';
+                return;
+            }
+
+            const ekstensi = file.name.split('.').pop().toLowerCase();
+            const diizinkan = [
+                'pdf', 'ppt', 'pptx', 'doc', 'docx',
+                'mp4', 'webm', 'csv', 'txt', 'zip',
+                'png', 'jpg', 'jpeg'
+            ];
+
+            if (!diizinkan.includes(ekstensi)) {
+                showToast('Format file tidak didukung.', 'warning');
+                input.value = '';
+                return;
+            }
+
+            teksAwal.textContent = file.name;
+            teksInfo.textContent =
+                (file.size / 1024 / 1024).toFixed(2) + ' MB · File siap diunggah';
+
+            zone.classList.add('file-selected');
+        }
+
+        input.addEventListener('change', function () {
+            tampilkanFile(input.files[0]);
+        });
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            zone.addEventListener(eventName, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                zone.classList.add('drag-active');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            zone.addEventListener(eventName, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                zone.classList.remove('drag-active');
+            });
+        });
+
+        zone.addEventListener('drop', function (e) {
+            const files = e.dataTransfer.files;
+
+            if (!files || files.length === 0) return;
+
+            const transfer = new DataTransfer();
+            transfer.items.add(files[0]);
+
+            input.files = transfer.files;
+            tampilkanFile(input.files[0]);
+        });
+    });
+
 })();

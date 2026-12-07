@@ -13,6 +13,8 @@ CREATE TABLE users (
   email       VARCHAR(100) NOT NULL UNIQUE,
   password    VARCHAR(255) NOT NULL,           -- simpan hasil password_hash(), bukan teks asli
   role        ENUM('mahasiswa','admin') NOT NULL DEFAULT 'mahasiswa',
+  ipk         DECIMAL(3,2) DEFAULT NULL,
+  npm         VARCHAR(30) DEFAULT NULL,
   created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 

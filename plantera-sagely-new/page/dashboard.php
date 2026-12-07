@@ -7,6 +7,40 @@
 
 require_once __DIR__ . '/../function/app_context.php';
 
+// --- Simpan IPK manual (diisi sendiri oleh pengguna) ---
+$ipkPesan = $_SESSION['ipk_pesan'] ?? null;
+unset($_SESSION['ipk_pesan']);
+if (empty($_SESSION['csrf_ipk'])) {
+    $_SESSION['csrf_ipk'] = bin2hex(random_bytes(16));
+}
+if (!$modeDemo && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aksi'] ?? '') === 'simpan_ipk') {
+    $token = (string) ($_POST['csrf'] ?? '');
+    $input = trim((string) ($_POST['ipk'] ?? ''));
+    $input = str_replace(',', '.', $input);
+
+    if (!hash_equals($_SESSION['csrf_ipk'], $token)) {
+        $_SESSION['ipk_pesan'] = 'Permintaan tidak valid, coba lagi.';
+    } elseif ($input === '') {
+        // Kosong = hapus IPK.
+        $stmt = mysqli_prepare($conn, 'UPDATE users SET ipk = NULL WHERE id_user = ?');
+        mysqli_stmt_bind_param($stmt, 'i', $idUser);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+        $_SESSION['ipk_pesan'] = 'IPK dihapus.';
+    } elseif (!is_numeric($input) || (float) $input < 0 || (float) $input > 4) {
+        $_SESSION['ipk_pesan'] = 'IPK harus berupa angka 0 sampai 4.';
+    } else {
+        $ipkBaru = round((float) $input, 2);
+        $stmt = mysqli_prepare($conn, 'UPDATE users SET ipk = ? WHERE id_user = ?');
+        mysqli_stmt_bind_param($stmt, 'di', $ipkBaru, $idUser);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+        $_SESSION['ipk_pesan'] = 'IPK tersimpan.';
+    }
+    header('Location: ' . base_url('page/dashboard.php'));
+    exit;
+}
+
 $page_title    = 'Dashboard';
 $page_subtitle = 'Ringkasan aktivitas akademik kamu';
 $active_page   = 'dashboard';
@@ -90,6 +124,7 @@ if ($modeDemo) {
     );
     $goals = array_slice(data_goals(), 0, 3);
     $ipkTampilan = isset($user['ipk']) ? number_format((float) $user['ipk'], 2) : '—';
+    $ipkNilai = $user['ipk'] ?? null;
     $streak = 12; // Nilai demo mengikuti data contoh.
     $deadlineMingguIni = array_filter($tugasAktif, function ($t) {
         $tanggal = date('Y-m-d', strtotime($t['deadline']));
@@ -320,8 +355,17 @@ if ($modeDemo) {
         $progresSemester = (int) round(count($tugasSelesai) / $totalTugasSemester * 100);
     }
 
-    // Skema database saat ini belum memiliki kolom/tabel penyimpanan IPK.
-    $ipkTampilan = '—';
+    // IPK diisi manual oleh pengguna (kolom users.ipk, boleh NULL).
+    $ipkNilai = null;
+    $stmt = mysqli_prepare($conn, 'SELECT ipk FROM users WHERE id_user = ?');
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, 'i', $idUser);
+        mysqli_stmt_execute($stmt);
+        $rowIpk = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        $ipkNilai = $rowIpk['ipk'] ?? null;
+        mysqli_stmt_close($stmt);
+    }
+    $ipkTampilan = $ipkNilai !== null ? number_format((float) $ipkNilai, 2) : '—';
     $kutipan = [
         'teks' => 'Langkah kecil yang konsisten akan membawamu lebih dekat pada tujuan.',
         'oleh' => 'Plantera Sagely'
@@ -381,8 +425,32 @@ $jumlahKelas = count($jadwalHariIni);
             <span class="stat-ico" style="background: var(--sage-100); color: var(--sage-700);"><i class="fa-solid fa-graduation-cap"></i></span>
             <div>
                 <div class="s-nilai"><?= e($ipkTampilan) ?></div>
-                <div class="s-label">IPK kumulatif</div>
-                <span class="s-trend netral"><i class="fa-solid fa-circle-info"></i> <?= $modeDemo ? 'Data demo' : 'Belum tersedia di database' ?></span>
+                <div class="s-label">IPK</div>
+                <?php if ($modeDemo): ?>
+                    <span class="s-trend netral"><i class="fa-solid fa-circle-info"></i> Data demo</span>
+                <?php else: ?>
+                    <button type="button" id="btnIpk" class="s-trend netral" style="border:0;cursor:pointer;font:inherit;">
+                        <i class="fa-solid fa-pen"></i> <?= $ipkNilai === null ? 'Isi IPK' : 'Ubah IPK' ?>
+                    </button>
+                    <form method="post" id="formIpk" style="display:none;margin-top:8px;gap:6px;align-items:center;">
+                        <input type="hidden" name="aksi" value="simpan_ipk">
+                        <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf_ipk']) ?>">
+                        <input type="text" name="ipk" inputmode="decimal" placeholder="0.00 - 4.00"
+                               value="<?= $ipkNilai !== null ? e(number_format((float) $ipkNilai, 2)) : '' ?>"
+                               style="width:104px;padding:6px 12px;border:1px solid rgba(0,0,0,.15);border-radius:999px;font:inherit;">
+                        <button type="submit" class="btn" style="padding:6px 14px;">Simpan</button>
+                    </form>
+                    <?php if ($ipkPesan): ?>
+                        <div style="margin-top:6px;font-size:12px;color:var(--muted);"><?= e($ipkPesan) ?></div>
+                    <?php endif; ?>
+                    <script>
+                        document.getElementById('btnIpk').addEventListener('click', function () {
+                            var f = document.getElementById('formIpk');
+                            f.style.display = (f.style.display === 'none') ? 'flex' : 'none';
+                            if (f.style.display === 'flex') f.elements['ipk'].focus();
+                        });
+                    </script>
+                <?php endif; ?>
             </div>
         </div>
         <div class="card stat-card card-hover">

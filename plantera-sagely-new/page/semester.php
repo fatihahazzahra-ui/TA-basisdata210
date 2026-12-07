@@ -128,7 +128,6 @@ if ($modeDemo) {
             $sksLulus += $s['sks'];
         }
     }
-    $ipkKumulatif = data_user()['ipk'];
 } else {
     // Proses aksi CRUD (hanya untuk user login)
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -571,8 +570,6 @@ if ($modeDemo) {
     $matkul     = [];
     $totalSks   = 0;
     $sksLulus   = 0;
-    $ipkKumulatif = null;
-
     foreach ($semesters as $s) {
         if ($s['status'] === 'selesai') {
             $sksLulus += (int) $s['sks'];
@@ -724,12 +721,8 @@ require ROOT_PATH . '/layouts/navbar.php';
     </div>
 
     <!-- Statistik ringkas -->
-    <section class="sem-strip">
-        <div class="ss-item">
-            <span class="ss-iko"><i class="fa-solid fa-graduation-cap"></i></span>
-            <div><b><?= $ipkKumulatif !== null ? number_format((float) $ipkKumulatif, 2) : '—' ?></b><span>IPK kumulatif</span></div>
-        </div>
-        <div class="ss-item">
+    <section class="sem-strip" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+<div class="ss-item">
             <span class="ss-iko" style="background: var(--gold-soft); color: var(--gold);"><i class="fa-solid fa-medal"></i></span>
             <?php if ($infoSem): ?>
                 <div>
